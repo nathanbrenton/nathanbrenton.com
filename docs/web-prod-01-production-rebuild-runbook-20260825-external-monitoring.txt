@@ -41,7 +41,7 @@ deliver through the existing local Postfix/OpenDKIM operations-mail path.
 
 The same revision cycle now also records the Weekly Operations Digest as
 complete. A separate server-weekly-report service/timer sends a trailing
-seven-day Prometheus-backed operations summary every Monday at 08:15
+seven-day Prometheus-backed operations summary every Saturday at 11:00
 America/Los_Angeles. The weekly report was commissioned by preview, controlled
 systemd execution, DKIM/Postfix delivery, and final timer validation.
 
@@ -5160,7 +5160,7 @@ CURRENT OPERATIONS ARCHITECTURE:
 
     server-weekly-report
         scheduled weekly operations digest
-        Monday 08:15 America/Los_Angeles
+        Saturday 11:00 America/Los_Angeles
         trailing seven-day Prometheus trends
 
     Alloy
@@ -6604,7 +6604,16 @@ systemd timer:
 
 Schedule:
 
-    Monday 08:15 America/Los_Angeles
+    Saturday 11:00 America/Los_Angeles
+
+    Set by the drop-in
+    /etc/systemd/system/server-weekly-report.timer.d/schedule.conf
+    (2026-11-28, to match the D'Acqua Dolce digest; the base unit still
+    says Mon 08:15). Contents:
+
+        [Timer]
+        OnCalendar=
+        OnCalendar=Sat *-*-* 11:00:00 America/Los_Angeles
 
 Timer commissioning state:
 
@@ -7165,7 +7174,7 @@ Weekly timer:
 
     enabled
     active
-    Monday 08:15 America/Los_Angeles
+    Saturday 11:00 America/Los_Angeles
 
 Always-on observability services:
 
