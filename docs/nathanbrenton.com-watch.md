@@ -12,7 +12,7 @@ Set up and tested 2026-11-23. Everything except S3 is free; S3 costs cents a mon
 | On the server | Monit `nathanbrenton-form` (`deploy/monit/nathanbrenton-form`) | form service answers `/api/health` with `ok` (2 failed cycles = alert) | Monit mail alerts |
 | On the server | Prometheus rule in `/etc/prometheus/rules/production-health.yml` | TLS certificate expiry | Alertmanager |
 | On the server | certbot.timer | renews certificates twice a day | — |
-| Mail | DMARC aggregate reports | who sends as nathanbrenton.com | admin@nathanbrenton.com ([email DNS](nathanbrenton.com-email-dns.md)) |
+| Mail | DMARC aggregate reports | who sends as nathanbrenton.com | weekly Postmark DMARC digest to nathanbrenton@proton.me ([email DNS](nathanbrenton.com-email-dns.md)) |
 | Backups | Better Stack heartbeat `web-prod-01 nightly backup` | a successful backup pinged in the last day (+6 h grace) | email |
 | Backups | Better Stack heartbeat `hiplingo nightly backup` | the Hiplingo-only backup pinged in the last day (+6 h grace) | email |
 
@@ -132,6 +132,6 @@ Proton Pass, and a fresh AWS key for `web-prod-01-restic` (IAM → Security cred
 2. `restic snapshots` in both repositories (`/etc/restic/env`, `/etc/restic-hiplingo/env`) shows recent daily
    snapshots; repeat the restore test above in one of them (alternate monthly).
 3. AWS billing: month's cost as expected (cents).
-4. Skim DMARC reports at admin@ for nathanbrenton.com and hiplingo.com (until each reaches `p=reject`).
+4. Skim the weekly Postmark DMARC digests (Proton) for nathanbrenton.com and hiplingo.com (until each reaches `p=reject`).
 
 Not yet done: a full "server lost" drill from a second machine (needs restic on the Mac).

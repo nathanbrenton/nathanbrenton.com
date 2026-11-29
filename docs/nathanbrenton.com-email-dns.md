@@ -21,26 +21,38 @@ If that changes, add the provider to SPF and DKIM **before** tightening DMARC.
 |---|---|---|
 | `@` | TXT | `v=spf1 ip4:45.32.88.137 -all` |
 | `web-prod-01` | TXT | `v=spf1 ip4:45.32.88.137 -all` |
-| `_dmarc` | TXT | `v=DMARC1; p=none; rua=mailto:admin@nathanbrenton.com` |
+| `_dmarc` | TXT | `v=DMARC1; p=none; rua=mailto:re+rael4b0wjww@dmarc.postmarkapp.com` (rua changed 2026-11-28, see below) |
 
 Already present before: Postmark DKIM and `pm-bounces` CNAME, `ops` SPF + DKIM + `_dmarc.ops`, `srs` SPF + MX.
+`_dmarc.ops` is `v=DMARC1; p=none` with no `rua` on purpose: it covers only the monitoring alerts to Nathan.
 
-Added 2026-11-24 for hiplingo.com, whose DMARC reports also go to admin@nathanbrenton.com:
+## Where DMARC reports go (Postmark free DMARC monitoring)
 
-| Host | Type | Value |
-|---|---|---|
-| `hiplingo.com._report._dmarc` | TXT | `v=DMARC1` |
+Since 2026-11-28 both domains send their aggregate reports to **Postmark's free DMARC monitoring**
+(dmarc.postmarkapp.com), which emails a plain-English weekly digest (Monday mornings) to the address given at sign-up.
+No Postmark account or login; it is separate from the Postmark account that sends the quote form.
 
-This tells report senders that nathanbrenton.com accepts reports for hiplingo.com; without it some (Google included)
-drop them. Remove it if hiplingo.com's `rua` ever stops pointing here. Each new domain reporting to admin@ needs its own
-`<domain>._report._dmarc` record.
+| Domain | `_dmarc` value |
+|---|---|
+| nathanbrenton.com | `v=DMARC1; p=none; rua=mailto:re+rael4b0wjww@dmarc.postmarkapp.com` |
+| hiplingo.com | `v=DMARC1; p=none; rua=mailto:re+scshafg2plv@dmarc.postmarkapp.com` |
+
+- Digest address: nathanbrenton@proton.me (delivered direct, not through web-prod-01). Confirm the first Postmark mail
+  arrives there; if it never does, the sign-up address was mistyped: sign the domain up again and swap in the new `rua`.
+  Changing the digest address otherwise needs Postmark support.
+- Free tier: top 10 sending sources, 5 IPs each, 7 days of history, weekly email only.
+- **Why not admin@:** reports used to go to admin@nathanbrenton.com, which web-prod-01 forwards to Gmail. Gmail
+  rate-limited those forwards (421 4.7.28), the reports sat in the Postfix queue and would have bounced after 5 days.
+  Four were rescued from the queue on 2026-11-28 (all clean: web-prod-01/Postmark only, SPF and DKIM pass).
+- When changing policy, keep the domain's own `rua` value; only change `p=`.
+
+The `hiplingo.com._report._dmarc` TXT record (`v=DMARC1`, added 2026-11-24 so nathanbrenton.com could accept
+hiplingo.com's reports) is no longer needed now that hiplingo.com reports go to Postmark, and can be deleted.
 
 ## Tightening schedule
 
-DMARC aggregate reports arrive at admin@nathanbrenton.com (forwarded by web-prod-01; Postmark is not involved).
-
-1. **From about 2026-12-07:** if the reports show only web-prod-01 (45.32.88.137) and Postmark, and both pass,
-   change `_dmarc` to `v=DMARC1; p=quarantine; rua=mailto:admin@nathanbrenton.com`.
+1. **From about 2026-12-07:** if the digests show only web-prod-01 (45.32.88.137) and Postmark, and both pass,
+   change `p=none` to `p=quarantine` in `_dmarc` (keep the `rua`).
 2. **Two weeks after that,** with clean reports: `p=reject`.
 
 Any failing source in the reports: identify it first, don't tighten past it.
@@ -51,4 +63,5 @@ Any failing source in the reports: identify it first, don't tighten past it.
 dig +short TXT nathanbrenton.com
 dig +short TXT web-prod-01.nathanbrenton.com
 dig +short TXT _dmarc.nathanbrenton.com
+dig +short TXT _dmarc.hiplingo.com
 ```
