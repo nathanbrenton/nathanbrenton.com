@@ -32,7 +32,7 @@
     phone: function (v) {
       v = v.trim();
       if (!v) return contactBy() === "email" ? "" : "Please enter a phone number, or choose Email.";
-      return phoneDigits(v).length >= 7 ? "" : "Please check your phone number.";
+      return phoneDigits(v).length === 10 ? "" : "Please enter a 10-digit phone number, including the area code.";
     },
     details: function (v) { return v.trim().length >= 10 ? "" : "Please tell me a little about the job."; }
   };

@@ -15,6 +15,9 @@ Environment="NB_FORM_TO=info@nathanbrenton.com"
 Environment="NB_FORM_FROM=\"nathanbrenton.com\" <website@nathanbrenton.com>"
 # The nathanbrenton.com Postmark server token, readable only by root on disk.
 LoadCredential=postmark-token:/etc/nathanbrenton-form/postmark-token
+# Senders and phrases to drop as spam (deploy/form/blocklist.txt). Must exist, or the unit won't
+# start. Read at start-up: restart the unit after editing it.
+LoadCredential=blocklist:/etc/nathanbrenton-form/blocklist.txt
 Restart=on-failure
 RestartSec=5
 

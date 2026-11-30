@@ -11,14 +11,15 @@ Adapted from the ASAP Plumbing form service on dacqua-prod; nothing is shared wi
 | Program | `/opt/nathanbrenton-form/nb_form.py` |
 | Unit | `/etc/systemd/system/nathanbrenton-form.service` |
 | Postmark token | `/etc/nathanbrenton-form/postmark-token` (root only) |
+| Blocklist | `/etc/nathanbrenton-form/blocklist.txt` (root only), from `deploy/form/blocklist.txt`. See "Blocklist" below |
 | Sends from / to | `website@nathanbrenton.com` → `info@nathanbrenton.com` (forwarded by this host's Postfix to the private business inbox). Reply-To is the visitor. |
-| Spam checks | hidden trap field, sends under 4 seconds, links in short fields, more than 3 links in the message, nginx limit of 6 posts a minute per address |
+| Spam checks | hidden trap field, sends under 4 seconds, links in short fields, more than 3 links in the message, blocklisted senders, domains or phrases, nginx limit of 6 posts a minute per address. A phone number must have 10 digits (or 11 starting with 1) |
 | nginx | `deploy/nginx/nathanbrenton.com.conf` → `/etc/nginx/sites-available/nathanbrenton.com`; `deploy/nginx/nathanbrenton-com-http.conf` → `/etc/nginx/conf.d/` |
 
 Local test (nothing is sent; Postmark's test token only checks the message):
 
 ```bash
-POSTMARK_SERVER_TOKEN=POSTMARK_API_TEST python3 deploy/form/nb_form.py --dev
+NB_FORM_BLOCKLIST=deploy/form/blocklist.txt POSTMARK_SERVER_TOKEN=POSTMARK_API_TEST python3 deploy/form/nb_form.py --dev
 ```
 
 then open http://127.0.0.1:18770/contact/.
@@ -53,7 +54,7 @@ Staged through the deploy account into `/tmp` (the `n8` login needs Nathan's key
 The files hold no secrets; compare the checksums before installing.
 
 ```bash
-cd ~/Desktop/websites/nathanbrenton.com && TS=$(date -u +%Y%m%dT%H%M%SZ) && D=/tmp/nathanbrenton-staging/$TS && ssh nathan-prod "umask 022; mkdir -p $D/form $D/nginx" && rsync -a deploy/form/nb_form.py deploy/form/nathanbrenton-form.service nathan-prod:$D/form/ && rsync -a deploy/nginx/nathanbrenton.com.conf deploy/nginx/nathanbrenton-com-http.conf nathan-prod:$D/nginx/ && echo $TS && shasum -a 256 deploy/form/nb_form.py deploy/form/nathanbrenton-form.service deploy/nginx/nathanbrenton*.conf
+cd ~/Desktop/websites/nathanbrenton.com && TS=$(date -u +%Y%m%dT%H%M%SZ) && D=/tmp/nathanbrenton-staging/$TS && ssh nathan-prod "umask 022; mkdir -p $D/form $D/nginx" && rsync -a deploy/form/nb_form.py deploy/form/nathanbrenton-form.service deploy/form/blocklist.txt nathan-prod:$D/form/ && rsync -a deploy/nginx/nathanbrenton.com.conf deploy/nginx/nathanbrenton-com-http.conf nathan-prod:$D/nginx/ && echo $TS && shasum -a 256 deploy/form/nb_form.py deploy/form/nathanbrenton-form.service deploy/form/blocklist.txt deploy/nginx/nathanbrenton*.conf
 ```
 
 ### 4. Form service (Nathan, on web-prod-01)
@@ -66,6 +67,7 @@ sudo install -d -m 755 -o root -g root /opt/nathanbrenton-form
 sudo install -m 644 -o root -g root /tmp/nathanbrenton-staging/$TS/form/nb_form.py /opt/nathanbrenton-form/nb_form.py
 sudo install -d -m 700 -o root -g root /etc/nathanbrenton-form
 sudo bash -c 'umask 077; read -rsp "Postmark server token: " t; echo; printf %s "$t" > /etc/nathanbrenton-form/postmark-token'
+sudo install -m 600 -o root -g root /tmp/nathanbrenton-staging/$TS/form/blocklist.txt /etc/nathanbrenton-form/blocklist.txt
 sudo install -m 644 -o root -g root /tmp/nathanbrenton-staging/$TS/form/nathanbrenton-form.service /etc/systemd/system/nathanbrenton-form.service
 sudo systemctl daemon-reload && sudo systemctl enable --now nathanbrenton-form
 curl -s http://127.0.0.1:18770/api/health
@@ -97,6 +99,62 @@ Undo: copy the backup back, remove the `conf.d` file, `sudo nginx -t && sudo sys
   answers 301; `https://nathanbrenton.com/no-such-page` answers 404.
 - One real request from `/contact/` arrives in the business inbox, and shows in Postmark → Activity.
 - Better Stack: add a keyword monitor for `/contact/` (text "Get a quote").
+
+## Blocklist
+
+Requests from a listed sender or domain, or containing a listed phrase, are dropped like any
+other spam: the sender sees the normal "Thank you", nothing is emailed, and the log says
+`dropped as spam: blocklisted sender` (or `domain` / `phrase`), never the value itself.
+
+The file has one entry per line, and `#` starts a comment. Matching ignores upper/lower case and
+accents (`árát` also matches `arat`):
+
+| Entry | Blocks |
+|---|---|
+| `name@example.com` | that sender |
+| `@example.com` | anyone at that domain. Don't list big providers such as `@gmail.com`: real customers use them |
+| any other text | that phrase anywhere in the name, organization, city or message |
+
+Bots usually switch to a new email address each time but reuse the same wording, so phrases
+catch more than addresses. Pick wording a real customer wouldn't write.
+
+**Add an entry (on web-prod-01).** The service reads the file at start-up, so restart it after
+editing. The last line shows the new counts:
+
+```bash
+sudo nano /etc/nathanbrenton-form/blocklist.txt
+sudo systemctl restart nathanbrenton-form
+journalctl -u nathanbrenton-form -n 3 --no-pager
+```
+
+Copy the entry into `deploy/form/blocklist.txt` too, so the repo matches the server.
+
+The unit won't start if `/etc/nathanbrenton-form/blocklist.txt` is missing. To stop blocking
+everything, leave the file in place with only comments in it.
+
+### Adding the blocklist to an existing install (2026-11-30)
+
+This adds the blocklist and the 10-digit phone rule. On this Mac, run step 3 (it now stages
+`blocklist.txt` too), then on web-prod-01:
+
+```bash
+TS=<the timestamp printed in step 3>
+sudo install -m 600 -o root -g root /tmp/nathanbrenton-staging/$TS/form/blocklist.txt /etc/nathanbrenton-form/blocklist.txt
+sudo install -m 644 -o root -g root /tmp/nathanbrenton-staging/$TS/form/nb_form.py /opt/nathanbrenton-form/nb_form.py
+sudo install -m 644 -o root -g root /tmp/nathanbrenton-staging/$TS/form/nathanbrenton-form.service /etc/systemd/system/nathanbrenton-form.service
+sudo systemctl daemon-reload && sudo systemctl restart nathanbrenton-form
+curl -s http://127.0.0.1:18770/api/health
+journalctl -u nathanbrenton-form -n 3 --no-pager
+```
+
+The health check prints `ok`, and the log shows `blocklist: 1 senders, 0 domains, 1 phrases`.
+Install the blocklist **before** the new unit file, because the unit needs it to start.
+Then publish the site (step 6) so the form's own check also asks for 10 digits. Until then, the
+server still returns the phone message and the page shows it.
+
+Undo: install the previous `nb_form.py` and unit file from git
+(`git show <commit>^:deploy/form/nb_form.py`), then `daemon-reload` and restart. The blocklist
+file can stay where it is.
 
 ## Day to day
 - Log: `journalctl -u nathanbrenton-form` has one line per request: an id and whether it was sent,

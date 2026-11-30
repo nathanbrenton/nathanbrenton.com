@@ -14,6 +14,8 @@ delivering it.
 
 Settings (environment):
     POSTMARK_SERVER_TOKEN   or the systemd credential "postmark-token" (production)
+    NB_FORM_BLOCKLIST       path to a blocklist file, or the systemd credential "blocklist"
+                            (production: /etc/nathanbrenton-form/blocklist.txt). See blocklist.txt.
     NB_FORM_TO              where requests go (default info@nathanbrenton.com); commas for several
     NB_FORM_FROM            sender; must be on the Postmark-verified domain
     NB_FORM_PORT            default 18770
@@ -72,6 +74,53 @@ EMAIL = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]{2,}$")
 log = logging.getLogger("nb-form")
 
 
+def fold(value):
+    """Lower-case, drop accents and collapse spaces, so "Árát" matches "arat"."""
+    value = unicodedata.normalize("NFKD", value or "")
+    value = "".join(c for c in value if not unicodedata.combining(c))
+    return " ".join(value.casefold().split())
+
+
+def parse_blocklist(text):
+    """Split a blocklist into (emails, domains, phrases). One entry per line; # starts a comment.
+
+    name@example.com   that sender
+    @example.com       anyone at that domain
+    anything else      a phrase, matched anywhere in the name, organization, city or message
+    """
+    emails, domains, phrases = set(), set(), []
+    for line in text.splitlines():
+        entry = line.split("#", 1)[0].strip()
+        if not entry:
+            continue
+        if entry.startswith("@") and " " not in entry:
+            domains.add(entry[1:].casefold())
+        elif EMAIL.match(entry):
+            emails.add(entry.casefold())
+        else:
+            phrases.append(fold(entry))
+    return emails, domains, phrases
+
+
+def load_blocklist():
+    """Read the blocklist once at start-up; restart the service after editing it."""
+    creds = os.environ.get("CREDENTIALS_DIRECTORY")
+    path = Path(creds) / "blocklist" if creds else None
+    if path is None or not path.exists():
+        configured = os.environ.get("NB_FORM_BLOCKLIST", "").strip()
+        path = Path(configured) if configured else None
+    if path is None:
+        return set(), set(), []
+    try:
+        return parse_blocklist(path.read_text(encoding="utf-8"))
+    except OSError as err:
+        log.error("blocklist not read (%s): continuing without it", err)
+        return set(), set(), []
+
+
+BLOCKLIST = (set(), set(), [])
+
+
 class Spam(Exception):
     """A request we drop quietly; the sender is still told it worked."""
 
@@ -99,7 +148,20 @@ def pick(value, choices, default):
     return value if value in choices else default
 
 
-def validate(form):
+def check_blocklist(f, blocklist):
+    """Raise Spam when the sender or the wording is on the blocklist. Logs which kind, never the value."""
+    emails, domains, phrases = blocklist
+    address = f["email"].casefold()
+    if address in emails:
+        raise Spam("blocklisted sender")
+    if address.rpartition("@")[2] in domains:
+        raise Spam("blocklisted domain")
+    text = fold(" ".join((f["name"], f["organization"], f["city"], f["details"])))
+    if any(phrase in text for phrase in phrases):
+        raise Spam("blocklisted phrase")
+
+
+def validate(form, blocklist=None):
     """Return (cleaned fields, {field: message}). Raises Spam for obvious bots."""
     get = lambda k: form.get(k, [""])[0]
     if get("website").strip():
@@ -133,8 +195,8 @@ def validate(form):
     if f["phone"]:
         if len(digits) == 10:
             f["phone"] = f"({digits[:3]}) {digits[3:6]}-{digits[6:]}"
-        elif len(digits) < 7:
-            errors["phone"] = "Please check your phone number."
+        else:
+            errors["phone"] = "Please enter a 10-digit phone number, including the area code."
     if not f["phone"] and f["contact_by"] in ("call", "text"):
         errors["phone"] = "Please enter a phone number, or choose Email."
     if len(f["details"]) < 10:
@@ -145,6 +207,7 @@ def validate(form):
         raise Spam("link in a short field")
     if len(LINK.findall(f["details"])) > (1 if no_js else 3):
         errors["details"] = "Please keep to one or two web links and describe the job in words."
+    check_blocklist(f, BLOCKLIST if blocklist is None else blocklist)
     return f, errors
 
 
@@ -342,6 +405,10 @@ def main():
         handler = Handler
     if not postmark_token():
         log.warning("no Postmark token configured: requests will fail until one is set")
+    global BLOCKLIST
+    BLOCKLIST = load_blocklist()
+    emails, domains, phrases = BLOCKLIST
+    log.info("blocklist: %d senders, %d domains, %d phrases", len(emails), len(domains), len(phrases))
     server = ThreadingHTTPServer(("127.0.0.1", args.port), handler)
     log.info("listening on http://127.0.0.1:%d%s", args.port, " (dev: serving the site too)" if args.dev else "")
     try:

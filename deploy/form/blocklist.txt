@@ -1,0 +1,14 @@
+# nathanbrenton.com quote form: requests matching any line here are dropped quietly.
+# The sender sees the normal "Thank you" message; nothing is emailed.
+# Production copy: /etc/nathanbrenton-form/blocklist.txt (root only). After editing it:
+#     sudo systemctl restart nathanbrenton-form
+# See docs/nathanbrenton.com-form-service.md, "Blocklist".
+#
+# One entry per line; anything after # is a comment. Matching ignores case and accents.
+#   name@example.com    that sender
+#   @example.com        anyone at that domain (avoid big providers such as @gmail.com)
+#   any other text      a phrase found anywhere in the name, organization, city or message
+
+# 2026-11-30: recurring bot message ("Hi, I wanted to know the price", in Hungarian)
+meg akartam tudni az árát
+aveyekoha655@gmail.com
