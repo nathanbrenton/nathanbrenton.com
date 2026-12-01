@@ -106,6 +106,15 @@ printf 'local_root=%s\nlocal_root_mode=%s\n' \
 
 printf 'local_root_permissions=PASS\n'
 
+# Never publish placeholder copy (e.g. the lorem ipsum quote on a case study waiting for the client's words).
+PLACEHOLDERS="$(grep -rIil --include='*.html' \
+  --exclude-dir=_templates --exclude-dir=docs --exclude-dir=deploy --exclude-dir=scripts --exclude-dir=source-assets \
+  'lorem ipsum' . || true)"
+[[ -z "$PLACEHOLDERS" ]] ||
+  fail "placeholder text (lorem ipsum) in: $(printf '%s ' $PLACEHOLDERS)"
+
+printf 'placeholder_text=none\n'
+
 
 printf '\n===== 1. VERIFY SSH CONNECTION =====\n'
 
@@ -250,6 +259,7 @@ for file in \
   sitemap.xml \
   services/index.html \
   work/index.html \
+  work/asap-plumbing/index.html \
   about/index.html \
   contact/index.html \
   privacy/index.html \
