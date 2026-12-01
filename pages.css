@@ -247,7 +247,17 @@ main.home { margin-top: 0; padding-top: 12px; }
   border-left: 3px solid var(--gold);
   font-size: 1.08rem;
 }
-.client-quote footer { margin-top: 8px; color: var(--text-muted); font-size: .9rem; }
+.client-quote footer {
+  /* reset the site footer styles that bare footer selectors apply */
+  display: block;
+  width: auto;
+  max-width: none;
+  margin: 8px 0 0;
+  padding: 0;
+  text-align: left;
+  color: var(--text-muted);
+  font-size: .9rem;
+}
 .detail-list { display: grid; grid-template-columns: max-content 1fr; gap: 8px 18px; margin: 0; }
 .detail-list dt { color: var(--text-muted); }
 .detail-list dd { margin: 0; }
@@ -288,3 +298,34 @@ main.home { margin-top: 0; padding-top: 12px; }
 }
 .form-done:focus { outline: none; }
 .form-done h2 { color: var(--gold); }
+
+/* ---------- Screenshots (case studies, featured projects) ---------- */
+.shot {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  background: var(--surface-1);
+}
+.shot-pair { display: grid; gap: 12px; }
+.shot-pair .shot-phone { width: 46%; justify-self: center; }
+.shot-figure { margin-left: 0; margin-right: 0; margin-bottom: 0; }
+.shot-figure figcaption { margin-top: 10px; color: var(--text-muted); font-size: .9rem; }
+.project-featured .shot-pair { grid-column: 1 / -1; }
+.case-card .project-card__image { margin: 0; height: auto; }
+
+@media (min-width: 720px) {
+  /* Phone shot width chosen so both images end up the same height (16:9 next to 540×1169). */
+  .shot-pair { grid-template-columns: minmax(0, 3.85fr) minmax(0, 1fr); align-items: start; }
+  .shot-pair .shot-phone { width: 100%; }
+  .project-featured.case-card {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    grid-template-areas: "copy shot" "link shot";
+    grid-template-rows: auto 1fr;
+    align-items: start;
+  }
+  .case-card > div { grid-area: copy; }
+  .case-card > .text-link { grid-area: link; align-self: start; }
+  .case-card > .shot-link { grid-area: shot; align-self: center; }
+}
