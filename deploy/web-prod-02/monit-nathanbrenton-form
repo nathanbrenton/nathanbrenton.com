@@ -1,0 +1,17 @@
+# nathanbrenton.com quote form (Monit). Installed as /etc/monit/conf.d/site-nathanbrenton-form
+# (root, 0600) by scripts/production/install_site.sh form. Alert only: systemd restarts the
+# service on failure (Restart=on-failure).
+
+check program nathanbrenton-form-unit
+    with path "/usr/bin/systemctl is-active nathanbrenton-form.service"
+    if status != 0 for 2 cycles then alert
+
+check host nathanbrenton-form with address 127.0.0.1
+    if failed
+       port 18770
+       protocol http
+       request "/api/health"
+       content = "ok"
+       with timeout 5 seconds
+       for 2 cycles
+    then alert

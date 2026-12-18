@@ -1,0 +1,59 @@
+# nathanbrenton.com quote form -> Postmark, on web-prod-02.
+# Installed as /etc/systemd/system/nathanbrenton-form.service by scripts/production/install_site.sh form.
+# Own unit, throwaway user, no files written. web-prod-01's copy is deploy/form/nathanbrenton-form.service.
+#
+# The code and blocklist come from the live release (/srv/nathanbrenton.com/current/form/), so a
+# deploy or rollback carries them; deploy_release.sh restarts this unit when they change.
+
+[Unit]
+Description=nathanbrenton.com quote form (requests to Postmark)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 -I /srv/nathanbrenton.com/current/form/nb_form.py
+Environment=NB_FORM_PORT=18770
+# info@ is received by web-prod-01's Postfix (the MX, until mail moves) and forwarded to the
+# private business inbox.
+Environment="NB_FORM_TO=info@nathanbrenton.com"
+Environment="NB_FORM_FROM=\"nathanbrenton.com\" <website@nathanbrenton.com>"
+# The nathanbrenton.com Postmark server token, readable only by root on disk.
+LoadCredential=postmark-token:/etc/nathanbrenton-form/postmark-token
+# Senders and phrases to drop as spam (deploy/form/blocklist.txt, shipped in each release). Read at
+# start-up; a deploy that changes it restarts the unit.
+LoadCredential=blocklist:/srv/nathanbrenton.com/current/form/blocklist.txt
+Restart=on-failure
+RestartSec=5
+
+DynamicUser=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+UMask=0077
+# Shared host (web-prod-02 docs/ISOLATION.md B4, B6): sites.slice, whose egress rule refuses every
+# local port (the form needs none; Postmark is on the internet); a fork bomb, memory leak or post
+# flood stays inside these limits. This service needs ~20 MB.
+Slice=sites.slice
+MemoryMax=64M
+TasksMax=32
+CPUQuota=50%
+
+[Install]
+WantedBy=multi-user.target
