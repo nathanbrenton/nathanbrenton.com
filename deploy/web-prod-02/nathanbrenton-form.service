@@ -1,6 +1,6 @@
 # nathanbrenton.com quote form -> Postmark, on web-prod-02.
 # Installed as /etc/systemd/system/nathanbrenton-form.service by scripts/production/install_site.sh form.
-# Own unit, throwaway user, no files written. web-prod-01's copy is deploy/form/nathanbrenton-form.service.
+# Own unit, throwaway user, no files written. (web-prod-01's older unit is in git history.)
 #
 # The code and blocklist come from the live release (/srv/nathanbrenton.com/current/form/), so a
 # deploy or rollback carries them; deploy_release.sh restarts this unit when they change.

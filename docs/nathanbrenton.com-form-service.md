@@ -1,5 +1,7 @@
 # nathanbrenton.com: quote form service and nginx update
 
+> **Historical (web-prod-01).** The site moved to web-prod-02 on 2026-12-18; see `DEPLOY.md`. Files named here were removed from the repo that day and are in git history.
+
 The quote form on `/contact/` posts to `/api/quote-request`. nginx passes that one address to a
 small Python program (`deploy/form/nb_form.py`, standard library only) that emails the request
 through Postmark. It runs as its own systemd unit with a throwaway user, listens only on

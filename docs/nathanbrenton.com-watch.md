@@ -1,5 +1,7 @@
 # Watch: monitoring and backups for nathanbrenton.com (web-prod-01)
 
+> **Historical (web-prod-01).** The site moved to web-prod-02 on 2026-12-18; see `DEPLOY.md`. Files named here were removed from the repo that day and are in git history.
+
 This is the first install of the **Watch** service ("Monitoring and Backups"), and the template for client installs.
 Set up and tested 2026-11-23. Everything except S3 is free; S3 costs cents a month.
 

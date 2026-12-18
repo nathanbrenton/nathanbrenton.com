@@ -83,8 +83,11 @@ window see an HTTPS error, everyone else stays on web-prod-01):
 A site with real traffic (Hiplingo next) gets its first certificate before the switch instead,
 with a DNS challenge (two `_acme-challenge` TXT records), so there is no gap at all.
 
-## web-prod-01 (until the move is finished)
+## web-prod-01 (retired 2026-12-18)
 
-`scripts/deploy.sh` and `scripts/rollback.sh` still deploy to web-prod-01 (`nathan-prod`,
-`/var/www/nathanbrenton.com`) with `deploy/nginx/nathanbrenton.com.conf` and `deploy/form/`.
-They go once DNS has moved and web-prod-01's copy is retired.
+The site moved to web-prod-02 on 2026-12-18. web-prod-01's copy (site, form, Monit check,
+certificate) was archived to `/root/retired-nathanbrenton.com-20261218.tar.gz` on web-prod-01 and
+removed. Its deploy scripts (`scripts/deploy.sh`, `scripts/rollback.sh`) and its unit, Monit and
+nginx files left this repo the same day; they are in git history. `deploy/form/nb_form.py`,
+`deploy/form/blocklist.txt` and `deploy/nginx/nathanbrenton-com-http.conf` are still used by the
+web-prod-02 stage. Inbound mail for nathanbrenton.com still runs through web-prod-01 for now.

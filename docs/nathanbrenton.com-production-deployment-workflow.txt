@@ -1,3 +1,5 @@
+HISTORICAL: describes web-prod-01, retired for this site on 2026-12-18. Current: DEPLOY.md.
+
 NATHANBRENTON.COM PRODUCTION DEPLOYMENT WORKFLOW
 =================================================
 Updated: 2026-08-24
