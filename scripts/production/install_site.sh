@@ -155,6 +155,12 @@ case "${PHASE}" in
       rm -f "${header}"
       [ "$(printf '%s' "${reply}" | tail -1)" = "200" ] || fail "Postmark refused the token (nothing is sent by this check); nothing saved"
       server_name="$(printf '%s' "${reply}" | sed '$d' | python3 -c 'import json,sys; print(json.load(sys.stdin).get("Name","?"))')"
+      # Each client has its own Postmark server (docs/ISOLATION.md B7): a token from another one
+      # would send this site's mail as that client. Stop unless it is this site's server.
+      if [ "${server_name}" != "nathanbrenton.com" ]; then
+        read -r -p "Postmark says this token belongs to server \"${server_name}\", not \"nathanbrenton.com\". Save it anyway? [y/N] " answer
+        [ "${answer}" = "y" ] || [ "${answer}" = "Y" ] || fail "not saved; rerun with the nathanbrenton.com server token"
+      fi
       ( umask 077; printf '%s' "${value}" > "${TOKEN}" )
       unset value
       pass "token accepted by Postmark (server \"${server_name}\"), saved to ${TOKEN} (root, 0600)"

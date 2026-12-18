@@ -177,7 +177,11 @@ echo
 prune_old_releases
 
 echo
-echo "PASS: nathanbrenton.com is live on release ${STAMP} (commit ${REVISION:0:12})"
+if grep -q 'listen 443' /etc/nginx/sites-available/nathanbrenton.com.conf 2>/dev/null; then
+  echo "PASS: nathanbrenton.com is live on release ${STAMP} (commit ${REVISION:0:12})"
+else
+  echo "PASS: release ${STAMP} (commit ${REVISION:0:12}) is in place; not served over HTTPS yet"
+fi
 if [ -n "${PREVIOUS_RELEASE}" ]; then
   echo
   echo "Rollback command:"
