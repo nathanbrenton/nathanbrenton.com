@@ -1,7 +1,7 @@
 NATHANBRENTON.COM PRODUCTION DEPLOYMENT WORKFLOW
 =================================================
 Updated: 2026-08-24
-Local source: ~/Desktop/websites/nathanbrenton.com
+Local source: ~/Desktop/websites/nathanbrenton/nathanbrenton.com
 Production host: web-prod-01
 
 PURPOSE
@@ -49,7 +49,7 @@ Run on: LOCAL CLIENT
 
 Source:
 
-    ~/Desktop/websites/nathanbrenton.com
+    ~/Desktop/websites/nathanbrenton/nathanbrenton.com
 
 Do NOT publish:
 
@@ -154,7 +154,7 @@ Confirm target exists:
 3. PREPARE DEPLOYMENT VARIABLES
 ======================================================================
 
-    cd "$HOME/Desktop/websites/nathanbrenton.com"
+    cd "$HOME/Desktop/websites/nathanbrenton/nathanbrenton.com"
 
     REMOTE="nathan-prod"
     ROOT="/var/www/nathanbrenton.com"
@@ -377,7 +377,7 @@ HTTP:
 
 Compare local/live index SHA-256:
 
-    cd "$HOME/Desktop/websites/nathanbrenton.com"
+    cd "$HOME/Desktop/websites/nathanbrenton/nathanbrenton.com"
 
     printf 'local_index='
     shasum -a 256 index.html | awk '{print $1}'

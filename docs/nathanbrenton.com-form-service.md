@@ -54,7 +54,7 @@ Staged through the deploy account into `/tmp` (the `n8` login needs Nathan's key
 The files hold no secrets; compare the checksums before installing.
 
 ```bash
-cd ~/Desktop/websites/nathanbrenton.com && TS=$(date -u +%Y%m%dT%H%M%SZ) && D=/tmp/nathanbrenton-staging/$TS && ssh nathan-prod "umask 022; mkdir -p $D/form $D/nginx" && rsync -a deploy/form/nb_form.py deploy/form/nathanbrenton-form.service deploy/form/blocklist.txt nathan-prod:$D/form/ && rsync -a deploy/nginx/nathanbrenton.com.conf deploy/nginx/nathanbrenton-com-http.conf nathan-prod:$D/nginx/ && echo $TS && shasum -a 256 deploy/form/nb_form.py deploy/form/nathanbrenton-form.service deploy/form/blocklist.txt deploy/nginx/nathanbrenton*.conf
+cd ~/Desktop/websites/nathanbrenton/nathanbrenton.com && TS=$(date -u +%Y%m%dT%H%M%SZ) && D=/tmp/nathanbrenton-staging/$TS && ssh nathan-prod "umask 022; mkdir -p $D/form $D/nginx" && rsync -a deploy/form/nb_form.py deploy/form/nathanbrenton-form.service deploy/form/blocklist.txt nathan-prod:$D/form/ && rsync -a deploy/nginx/nathanbrenton.com.conf deploy/nginx/nathanbrenton-com-http.conf nathan-prod:$D/nginx/ && echo $TS && shasum -a 256 deploy/form/nb_form.py deploy/form/nathanbrenton-form.service deploy/form/blocklist.txt deploy/nginx/nathanbrenton*.conf
 ```
 
 ### 4. Form service (Nathan, on web-prod-01)
@@ -91,7 +91,7 @@ Undo: copy the backup back, remove the `conf.d` file, `sudo nginx -t && sudo sys
 ### 6. Site release (from this Mac, after approval)
 
 ```bash
-~/Desktop/websites/nathanbrenton.com/scripts/deploy.sh
+~/Desktop/websites/nathanbrenton/nathanbrenton.com/scripts/deploy.sh
 ```
 
 ### 7. Checks
